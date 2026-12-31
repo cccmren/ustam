@@ -1,6 +1,6 @@
 ---
 name: word-sculpture-reel
-description: Make a vertical "word sculpture" reel (MP4 with sound) - glowing phrases fly in and assemble into a 3D object (a bouquet of 101 roses, a heart, or a custom shape), the camera dives into one flower until the words are readable, then pulls back to a closing line. One continuous shot, black-violet space, neon bloom. Use when the user asks for a video like the virtflowers "101 roses made of 'I love you' in 100 languages" reel, or says "so'zlardan guldasta", "atirgul video", "so'zlardan yasalgan 3D", "3D gul sayt", "sevganimga link", "word bouquet", "text made of words 3D reel", "shu uslubda video", or wants a greeting, love, thank-you, holiday or brand reel built from words.
+description: Make a vertical "word sculpture" reel (MP4 with sound) - glowing phrases fly in and assemble into a 3D object (a bouquet of 101 roses, a heart, or a custom shape), the camera dives into one flower until the words are readable, then pulls back to a closing line. One continuous shot, black-violet space, neon bloom. Use when the user asks for a video like the virtflowers "101 roses made of 'I love you' in 100 languages" reel, or says "so'zlardan guldasta", "atirgul video", "so'zlardan yasalgan 3D", "3D gul sayt", "rasmdagi gulni yasab ber", "sevganimga link", "word bouquet", "text made of words 3D reel", "shu uslubda video", or wants a greeting, love, thank-you, holiday or brand reel built from words.
 ---
 
 # Word sculpture reel
@@ -68,11 +68,12 @@ Reference studied: https://www.instagram.com/p/DhK8tpgx8t5/ (virtflowers, 10.6 s
 
 ## Interactive web page (link to send)
 
-Use this when the user wants a site or a link for someone ("sevgan insonimga link"). Two ready pages, each one file:
+Use this when the user wants a site or a link for someone ("sevgan insonimga link"). Three ready pages, each one file:
 
 | File | What it is |
 |---|---|
 | `web/flower-only.html` | **Default.** No text, no buttons. The bouquet assembles by itself; pinch, wheel or tap a rose to zoom in, zoom out to return, drag to turn. Music starts with the first touch |
+| `web/siam-tulips.html` | No text, no buttons. 16 pink Siam tulips with golden tips, yellow-edged collar leaves and tied stems, no vase. **Start here for a flower from a photo** |
 | `web/index.html` | With headline, open button, language captions and a letter. Only when the user asks for text |
 
 The user who commissioned this chose the flower-only page: they removed the letter, then the headline and buttons, because finding the words by zooming in is the surprise. Do not add text unless asked.
@@ -88,6 +89,24 @@ What keeps the words readable (keep these when editing):
 - Check it at `deviceScaleFactor: 2` with the `slow > 25` quality drop switched off, or a software-rendered screenshot looks dimmer than a phone.
 
 It loads Three.js and fonts from jsDelivr, so it needs internet. Keep private names and messages out of the repository.
+
+### A flower from the user's photo
+
+The result is that flower's shape and colours built from words, not a copy of the photo. Say so.
+
+1. Read the photo: petal count, outline and tip; how far each ring opens; colour at base, middle and tip; leaves; stems, vase or wrap; number of flowers.
+2. Copy `web/siam-tulips.html` and change:
+   - `WHORLS`: one row per ring of petals, `[petals, lean outwards, belly, height, half width, lift]`. `NP` must equal the sum of the petals.
+   - `petalWords(u, v)` and `petalTint(u, v)`: word and petal colours, `v` runs from base to tip.
+   - `blade(length, width, droop, fold)` for leaves; the stem block for stems.
+   - `sample` in `SHAPES`: fixed rings of flowers. `roses` in the config must equal the number of places.
+3. Look at it from four sides (turn by 90 degrees) and in close-up before sending.
+
+Traps found while making it:
+- Few flowers (under about 30) placed at random leave a hole on one side. Use even rings.
+- Words on a thin tube sink into it: the lift must exceed `r * (1 - cos(half the angle a word covers))`.
+- A surface without `tint` takes the default dark green; a light default shows as a grey patch between flowers.
+- Dark petals lose the flower's colour from afar; the `vT*vT*.55` term in the body shader keeps it.
 
 ## Checklist for stills
 
