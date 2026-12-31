@@ -1,0 +1,19 @@
+{
+  "name": "word-sculpture-reel",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.170.0",
+    "@fontsource/playfair-display": "*",
+    "@fontsource/noto-serif": "*",
+    "@fontsource/noto-serif-jp": "*",
+    "@fontsource/noto-serif-kr": "*",
+    "@fontsource/noto-serif-sc": "*",
+    "@fontsource/noto-naskh-arabic": "*",
+    "@fontsource/noto-serif-hebrew": "*",
+    "@fontsource/noto-serif-georgian": "*",
+    "@fontsource/noto-serif-armenian": "*",
+    "@fontsource/noto-serif-devanagari": "*",
+    "@fontsource/noto-serif-thai": "*"
+  }
+}

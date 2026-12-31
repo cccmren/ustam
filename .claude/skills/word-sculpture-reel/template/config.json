@@ -1,0 +1,25 @@
+{
+  "W": 1080, "H": 1920, "fps": 30, "duration": 10.6, "seed": 7,
+  "shape": "bouquet",
+  "roses": 101,
+  "beats": { "assembled": 2.3, "macroIn": 4.0, "macroOut": 6.2, "wide": 7.5 },
+  "camera": { "wide": 39, "macroStart": 7.5, "macroEnd": 4.6, "targetY": -0.2 },
+  "palette": {
+    "words": [["#ff4f74", 5], ["#e8557a", 4], ["#ff9db0", 3], ["#fff1ee", 1.3], ["#a83a55", 3]],
+    "rim": "#8a1f3a", "body": "#0d0206",
+    "leaf": ["#3fd9b0", "#1f9c80", "#8af0d2"], "leafBody": "#02100d",
+    "vase": ["#b48ac0", "#8d6a9c", "#d9a9b8"], "vaseBody": "#120816",
+    "glow": "#2a0c46", "bg": "#04020a", "hot": "#fff0f4"
+  },
+  "texts": [
+    { "from": 0, "to": 2.9, "y": 0.12, "lines": [
+      { "style": "kicker", "text": "POV" },
+      { "style": "serif", "text": "Har bir gulbargda" },
+      { "style": "script", "text": "«men seni sevaman»" },
+      { "style": "serif", "text": "{n} tilda" } ] },
+    { "from": 8.0, "to": 99, "y": 0.16, "lines": [
+      { "style": "serif", "text": "Kimdir shuni kutyapti," },
+      { "style": "script", "text": "unga yubor" } ] }
+  ],
+  "phrases": ["Men seni sevaman","I love you","Я тебя люблю","Je t’aime","Te quiero","Ti amo","Ich liebe dich","Seni seviyorum","Eu te amo","愛してる","사랑해","我爱你","أحبك","دوستت دارم","Мен сени сүйөм","Мен сені сүйемін","Мин сине яратам","Men seni söýýärin","Mən səni sevirəm","Ман туро дӯст медорам","Σ’ αγαπώ","Ik hou van jou","Jeg elsker deg","Jag älskar dig","Jeg elsker dig","Minä rakastan sinua","Ma armastan sind","Es tevi mīlu","Aš tave myliu","Kocham cię","Miluji tě","Ľúbim ťa","Szeretlek","Te iubesc","Обичам те","Те сакам","Volim te","Ljubim te","Я тебе кохаю","Я цябе кахаю","მიყვარხარ","Ես սիրում եմ քեզ","אני אוהב אותך","मैं तुमसे प्यार करता हूँ","ฉันรักคุณ","Anh yêu em","Aku cinta kamu","Mahal kita","Nakupenda","Të dua","T’estimo","Maite zaitut","Ek het jou lief","Ég elska þig","Би чамд хайртай"]
+}

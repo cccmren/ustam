@@ -1,0 +1,6 @@
+node_modules/
+stills/
+parts-*/
+*.mp4
+*.wav
+package-lock.json
