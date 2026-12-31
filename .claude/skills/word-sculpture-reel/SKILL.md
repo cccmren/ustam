@@ -66,6 +66,12 @@ Reference studied: https://www.instagram.com/p/DhK8tpgx8t5/ (virtflowers, 10.6 s
 
 **Not a flower**: replace `petal()` in `scene.js` with another surface function `P(u, v)` (u from -1 to 1, v from 0 to 1). `bodyGeo` and `wordGeo` work on any such surface.
 
+## Interactive web page (link to send)
+
+`web/index.html` is the same bouquet as a live page in one file: open button, assembly with music, turn, pinch, tap a rose to read its language, a short letter at the end. Use it when the user wants a site or a link to send to someone ("sevgan insonimga link").
+Copy it, change the headline (`<h1>`), the letter (`<dialog>`), `PHRASES` ([phrase, language name]) and the palette, then publish it as an artifact with `publish_files`. It starts private: the user must open the Share menu and allow anyone with the link. It loads Three.js and fonts from jsDelivr, so it needs internet.
+Ask for the person's name and one real memory; do not invent either. Keep private names out of a public repository.
+
 ## Checklist for stills
 
 - 0 s: headline readable, cloud visible but not burnt to white.
