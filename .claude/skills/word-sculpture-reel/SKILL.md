@@ -1,6 +1,6 @@
 ---
 name: word-sculpture-reel
-description: Make a vertical "word sculpture" reel (MP4 with sound) - glowing phrases fly in and assemble into a 3D object (a bouquet of 101 roses, a heart, or a custom shape), the camera dives into one flower until the words are readable, then pulls back to a closing line. One continuous shot, black-violet space, neon bloom. Use when the user asks for a video like the virtflowers "101 roses made of 'I love you' in 100 languages" reel, or says "so'zlardan guldasta", "atirgul video", "so'zlardan yasalgan 3D", "word bouquet", "text made of words 3D reel", "shu uslubda video", or wants a greeting, love, thank-you, holiday or brand reel built from words.
+description: Make a vertical "word sculpture" reel (MP4 with sound) - glowing phrases fly in and assemble into a 3D object (a bouquet of 101 roses, a heart, or a custom shape), the camera dives into one flower until the words are readable, then pulls back to a closing line. One continuous shot, black-violet space, neon bloom. Use when the user asks for a video like the virtflowers "101 roses made of 'I love you' in 100 languages" reel, or says "so'zlardan guldasta", "atirgul video", "so'zlardan yasalgan 3D", "3D gul sayt", "sevganimga link", "word bouquet", "text made of words 3D reel", "shu uslubda video", or wants a greeting, love, thank-you, holiday or brand reel built from words.
 ---
 
 # Word sculpture reel
@@ -68,9 +68,26 @@ Reference studied: https://www.instagram.com/p/DhK8tpgx8t5/ (virtflowers, 10.6 s
 
 ## Interactive web page (link to send)
 
-`web/index.html` is the same bouquet as a live page in one file: open button, assembly with music, turn, pinch, tap a rose to read its language, a short letter at the end. Use it when the user wants a site or a link to send to someone ("sevgan insonimga link").
-Copy it, change the headline (`<h1>`), the letter (`<dialog>`), `PHRASES` ([phrase, language name]) and the palette, then publish it as an artifact with `publish_files`. It starts private: the user must open the Share menu and allow anyone with the link. It loads Three.js and fonts from jsDelivr, so it needs internet.
-Ask for the person's name and one real memory; do not invent either. Keep private names out of a public repository.
+Use this when the user wants a site or a link for someone ("sevgan insonimga link"). Two ready pages, each one file:
+
+| File | What it is |
+|---|---|
+| `web/flower-only.html` | **Default.** No text, no buttons. The bouquet assembles by itself; pinch, wheel or tap a rose to zoom in, zoom out to return, drag to turn. Music starts with the first touch |
+| `web/index.html` | With headline, open button, language captions and a letter. Only when the user asks for text |
+
+The user who commissioned this chose the flower-only page: they removed the letter, then the headline and buttons, because finding the words by zooming in is the surprise. Do not add text unless asked.
+
+1. Copy the file to a work folder. Change `PHRASES`, the palette, `<title>` (it shows in the browser tab) and the `claude:search` description.
+2. Publish the copy as an artifact with `publish_files`. It starts private: tell the user to open the Share menu, allow anyone with the link, and test it in a private window and on a phone.
+3. Suggest one short line to send with the link, such as "Gulga yaqinroq qara", since the page has no instructions.
+
+What keeps the words readable (keep these when editing):
+- The vase uses `closed: true`: every row is stretched to run all the way round, so there is no empty seam.
+- Rose words are `h: .07-.11` and start at `v0: .48`, where the next petal does not cover them.
+- In close-up the bloom drops and petals darken (`bloom.strength`, `uDark`); more glow makes the text foggy.
+- Check it at `deviceScaleFactor: 2` with the `slow > 25` quality drop switched off, or a software-rendered screenshot looks dimmer than a phone.
+
+It loads Three.js and fonts from jsDelivr, so it needs internet. Keep private names and messages out of the repository.
 
 ## Checklist for stills
 
