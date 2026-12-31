@@ -132,7 +132,7 @@ const words = PHRASES.map(([p], i) => {
   const w = ax.measureText(p).width + 16, cx = (i % 4) * CW + CW / 2, cy = (i >> 2) * CH + CH / 2; ax.fillText(p, cx, cy + 4);
   return { asp: w / 116, u0: (cx - w / 2) / AW, u1: (cx + w / 2) / AW, v0: 1 - (cy + 58) / AH, v1: 1 - (cy - 58) / AH };
 });
-const tex = new THREE.CanvasTexture(atlas); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 8;
+const tex = new THREE.CanvasTexture(atlas); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 16;
 
 // ---------- shape ----------
 const dome = (rnd, lo, R) => {                       // even points on an ellipsoid cap
@@ -182,36 +182,44 @@ function bodyGeo(surfs, nu, nv) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aAO', new THREE.Float32BufferAttribute(ao, 1)); g.setIndex(idx); return g;
 }
 // Lay phrases in rows along u. Each phrase bends with the surface. `up` keeps the text upright on screen.
-function wordGeo(surfs, SEG = 2) {
+function wordGeo(surfs, SEG = 4) {
   const A = { position: [], uv: [], aC: [], aCol: [], aR: [], aAO: [], aN: [] }, idx = [];
   for (const S of surfs) for (const sgn of S.sides || [1]) {
-    let v = S.v0 ?? .2;
-    while (v < .97) {
-      const h = S.h * (.7 + .6 * rnd()); let u = -.97 + rnd() * .15, stepV = .01;
-      while (u < .95) {
-        const f = frame(S.P, u, v), lu = Math.max(f.du.length(), .02), lv = Math.max(f.dv.length(), .05); stepV = Math.max(stepV, h * 1.12 / lv);
-        const w = words[Math.floor(rnd() * words.length)], du = h * w.asp / lu;
-        if (u + du > .98) { u += .1; if (rnd() < .5) continue; else break; }
-        const m = frame(S.P, u + du / 2, v), n = m.n.clone(); let flipN = S.face ? (S.face(n) ? 1 : -1) : 1; n.multiplyScalar(flipN * sgn);
-        const upv = m.dv.clone().normalize(), ups = upv.dot(S.up) >= 0 ? 1 : -1; upv.multiplyScalar(ups);
-        const right = upv.clone().cross(n), dir = m.du.dot(right) >= 0 ? 1 : -1;
-        const k = col(pickW(S.cols)), r = [rnd(), rnd(), rnd()], ao = (S.ao ? S.ao(v) : 1) * (.75 + .4 * rnd()), b = A.position.length / 3;
-        for (let q = 0; q <= SEG; q++) for (const e of [0, 1]) {
-          const uu = u + du / 2 + dir * (q / SEG - .5) * du, vv = clamp(v + ups * (e - .5) * h / lv, 0, 1);
-          A.position.push(...S.P(uu, vv).addScaledVector(n, S.lift ?? .012)); A.uv.push(w.u0 + (w.u1 - w.u0) * q / SEG, e ? w.v1 : w.v0);
-          A.aC.push(...m.p); A.aCol.push(k.r, k.g, k.b); A.aR.push(...r); A.aAO.push(ao); A.aN.push(...n);
-        }
-        for (let q = 0; q < SEG; q++) { const a = b + q * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-        u += du + (.35 + rnd() * .9) * h / lu;
+    const put = (wd, u, v, h, du, lv) => {              // one phrase centred on (u, v), bent with the surface
+      const m = frame(S.P, u, v), n = m.n.clone().multiplyScalar((S.face ? (S.face(m.n) ? 1 : -1) : 1) * sgn);
+      const upv = m.dv.clone().normalize(), ups = upv.dot(S.up) >= 0 ? 1 : -1, dir = m.du.dot(upv.multiplyScalar(ups).cross(n)) >= 0 ? 1 : -1;
+      const k = col(pickW(S.cols)), r = [rnd(), rnd(), rnd()], ao = (S.ao ? S.ao(v) : 1) * (.9 + .2 * rnd()), b = A.position.length / 3;
+      for (let q = 0; q <= SEG; q++) for (const e of [0, 1]) {
+        A.position.push(...S.P(u + dir * (q / SEG - .5) * du, clamp(v + ups * (e - .5) * h / lv, 0, 1)).addScaledVector(n, S.lift ?? .012)); A.uv.push(wd.u0 + (wd.u1 - wd.u0) * q / SEG, e ? wd.v1 : wd.v0);
+        A.aC.push(...m.p); A.aCol.push(k.r, k.g, k.b); A.aR.push(...r); A.aAO.push(ao); A.aN.push(...n);
       }
-      v += stepV;
+      for (let q = 0; q < SEG; q++) { const a = b + q * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    };
+    const any = () => words[Math.floor(rnd() * words.length)];
+    if (S.closed) {                                   // rows run all the way round and meet, so there is no seam
+      const f = frame(S.P, 0, .5), lu = f.du.length(), lv = f.dv.length(), rows = Math.floor(lv / (S.h * 1.12));
+      for (let j = 0; j < rows; j++) {
+        const list = []; let sum = 0; const gap = S.h * .45 / lu; while (sum < 2) { const wd = any(); list.push(wd); sum += S.h * wd.asp / lu + gap; }
+        const k = 2 / sum; let u = rnd() * 2; for (const wd of list) { const du = S.h * k * wd.asp / lu; put(wd, u + du / 2, (j + .5) / rows, S.h * k, du, lv); u += du + gap * k; }
+      }
+      continue;
+    }
+    const edge = S.edge ?? .95; let v = S.v0 ?? .2;
+    while (v < (S.v1 ?? .95)) {
+      const h = S.h * (.9 + .2 * rnd()), f = frame(S.P, 0, v), lv = Math.max(f.dv.length(), .05); let u = -edge + rnd() * .08;
+      for (let miss = 0; miss < 8;) {
+        const wd = any(), lu = Math.max(frame(S.P, Math.min(u + .05, .95), v).du.length(), .02), du = h * wd.asp / lu;
+        if (u + du > edge) { miss++; continue; }
+        put(wd, u + du / 2, v, h, du, lv); u += du + h * .5 / lu;
+      }
+      v += h * 1.15 / lv;
     }
   }
   const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'uv' ? 2 : k === 'aAO' ? 1 : 3)); g.setIndex(idx); return g;
 }
 
 // ---------- materials ----------
-const U = { uFront: { value: 0 }, uTime: { value: 0 }, uPx: { value: 1 }, uGain: { value: 1 }, uTex: { value: tex }, uHot: { value: col(C.palette.hot) } };
+const U = { uFront: { value: 0 }, uTime: { value: 0 }, uPx: { value: 1 }, uDark: { value: 1 }, uGain: { value: 1 }, uTex: { value: tex }, uHot: { value: col(C.palette.hot) } };
 const wordMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: `attribute vec3 aC,aCol,aR,aN; attribute float aAO; varying vec2 vUv; varying vec3 vCol; varying float vA; uniform float uFront,uTime,uGain; uniform vec3 uHot;
   void main(){ mat4 M=modelMatrix; mat4 I=mat4(1.);
@@ -225,17 +233,17 @@ const wordMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depth
     d+=normalize(vec3(wc.x,.3,wc.z)+1e-3)*.5*seed; d+=.25*vec3(sin(uTime*1.7+seed*40.),cos(uTime*1.3+aR.x*30.),sin(uTime*1.1+aR.y*30.));
     float heat=smoothstep(.05,.6,a)*(1.-smoothstep(0.,1.,(uFront-1.3-wc.y)/1.6));
     vec4 mv=viewMatrix*vec4(wp+d*k,1.); vec3 n=normalize(mat3(viewMatrix)*mat3(M)*mat3(I)*aN);
-    float f=clamp(dot(n,normalize(-mv.xyz)),0.,1.); float lit=mix(.28,1.,smoothstep(.0,.7,f))*aAO;
+    float f=clamp(dot(n,normalize(-mv.xyz)),0.,1.); float lit=mix(.4,1.,smoothstep(.0,.6,f))*aAO;
     vCol=mix(aCol*mix(uGain*lit,.62,k),uHot*.95,heat*.7); vA=mix(1.,.44,k); vUv=uv; gl_Position=projectionMatrix*mv; }`,
-  fragmentShader: `uniform sampler2D uTex; varying vec2 vUv; varying vec3 vCol; varying float vA; void main(){ float a=texture2D(uTex,vUv).a; a=smoothstep(.12,.62,a)*vA; if(a<.02) discard; gl_FragColor=vec4(vCol,a);} ` });
+  fragmentShader: `uniform sampler2D uTex; varying vec2 vUv; varying vec3 vCol; varying float vA; void main(){ float a=texture2D(uTex,vUv,-.6).a; a=smoothstep(.15,.6,a)*vA; if(a<.02) discard; gl_FragColor=vec4(vCol,a);} ` });
 const bodyMat = (base, rim, k = 1) => new THREE.ShaderMaterial({ uniforms: { ...U, uBase: { value: col(base) }, uRim: { value: col(rim) }, uK: { value: k } }, side: THREE.DoubleSide,
   vertexShader: `attribute float aAO; varying vec3 vN,vP; varying float vY,vAO; void main(){ mat4 I=mat4(1.);
     #ifdef USE_INSTANCING
     I=instanceMatrix;
     #endif
     vec4 w=modelMatrix*I*vec4(position,1.); vY=w.y; vAO=aAO; vec4 mv=viewMatrix*w; vP=mv.xyz; vN=mat3(viewMatrix)*mat3(modelMatrix)*mat3(I)*normal; gl_Position=projectionMatrix*mv; }`,
-  fragmentShader: `uniform vec3 uBase,uRim; uniform float uFront,uK; varying vec3 vN,vP; varying float vY,vAO; void main(){ if(vY>uFront-1.0) discard;
-    float f=abs(dot(normalize(vN),normalize(-vP))); float rim=pow(1.-f,3.2); float soft=.05*pow(f,2.)*vAO; gl_FragColor=vec4(uBase+uRim*uK*(rim*.8+soft)*mix(.35,1.,vAO),1.);} ` });
+  fragmentShader: `uniform vec3 uBase,uRim; uniform float uFront,uK,uDark; varying vec3 vN,vP; varying float vY,vAO; void main(){ if(vY>uFront-1.0) discard;
+    float f=abs(dot(normalize(vN),normalize(-vP))); float rim=pow(1.-f,3.2); float soft=.05*pow(f,2.)*vAO; gl_FragColor=vec4(uBase+uRim*uK*uDark*(rim*.7+soft)*mix(.35,1.,vAO),1.);} ` });
 
 // ---------- build the sculpture ----------
 const scene = new THREE.Scene(), root = new THREE.Group(); scene.add(root);
@@ -253,13 +261,13 @@ const orient = (n, spin) => {                        // local +Y -> n, local -Z 
 const inst = (geo, mat, mats) => { const m = new THREE.InstancedMesh(geo, mat, mats.length); mats.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; root.add(m); return m; };
 const VAR = 4, roseSize = shape.roseSize;
 for (let k = 0; k < VAR; k++) {
-  const jit = rnd(), surfs = Array.from({ length: NP }, (_, i) => { const P = petal(i, jit); return { P, ao: v => (.25 + .75 * sm(.25, .95, v)) * (.68 + .32 * P.t), face: P.side, up: SCREEN_UP, h: .05 + .04 * P.t, v0: P.t < .4 ? .4 : .3, sides: [1, -1], cols: P0.words }; });
+  const jit = rnd(), surfs = Array.from({ length: NP }, (_, i) => { const P = petal(i, jit); return { P, ao: v => (.5 + .5 * sm(.3, .8, v)) * (.75 + .25 * P.t), face: P.side, up: SCREEN_UP, h: .07 + .04 * P.t, v0: P.t < .4 ? .5 : .48, edge: .86, sides: [1, -1], cols: P0.words }; });
   const mats = spots.filter((_, i) => i % VAR === k).map(s => orient(s.n, (rnd() - .5) * .7).setPosition(s.p).scale(V(1, 1, 1).multiplyScalar(roseSize * (.92 + .16 * rnd()))));
   const b = inst(bodyGeo(surfs, 8, 5), bodyMat(P0.body, P0.rim), mats), w = inst(wordGeo(surfs), wordMat, mats); w.renderOrder = 2;
 }
-if (shape.leaves) {
-  const surfs = [-.9, 0, .9].map(a => { const L = leaf(.35), ax = V(0, 1, 0); return { P: (u, v) => L(u, v).applyAxisAngle(ax, a), ao: () => .9, face: n => n.y > 0, up: SCREEN_UP, h: .085, v0: .1, cols: P0.leaf.map(c => [c, 1]) }; });
-  const mats = Array.from({ length: shape.leaves }, () => { const s = shape.leafSpot(rnd); return orient(s.n, rnd() * 6.3).setPosition(s.p).scale(V(1, 1, 1).multiplyScalar(roseSize * .95)); });
+if (shape.leaves) for (const turn of [0, Math.PI]) {  // half point up, half point down; text stays upright on both
+  const surfs = [-.9, 0, .9].map(a => { const L = leaf(.35), ax = V(0, 1, 0); return { P: (u, v) => L(u, v).applyAxisAngle(ax, a), ao: () => .9, face: n => n.y > 0, up: turn ? V(0, 0, 1) : SCREEN_UP, h: .1, v0: .12, cols: P0.leaf.map(c => [c, 1]) }; });
+  const mats = Array.from({ length: shape.leaves >> 1 }, () => { const s = shape.leafSpot(rnd); return orient(s.n, turn + (rnd() - .5) * 1.4).setPosition(s.p).scale(V(1, 1, 1).multiplyScalar(roseSize * .95)); });
   inst(bodyGeo(surfs, 6, 6), bodyMat(P0.leafBody, P0.leaf[1], .16), mats); inst(wordGeo(surfs), wordMat, mats).renderOrder = 2;
 }
 if (shape.core) {                                    // dark core: hides what is behind the gaps between roses
@@ -268,7 +276,7 @@ if (shape.core) {                                    // dark core: hides what is
 }
 if (shape.vase) {
   const z = shape.vase, P = (u, v) => { const r = z.r * (1 - .05 * Math.sin(v * Math.PI)); return V(Math.sin(u * Math.PI) * r, z.y0 + (z.y1 - z.y0) * v, Math.cos(u * Math.PI) * r); };
-  const out = n => true, S = [{ P, ao: () => .42, up: V(0, 1, 0), h: .085, v0: .01, sides: [1], cols: P0.vase.map(c => [c, 1]), lift: .02 }];
+  const out = n => true, S = [{ P, ao: () => .62, up: V(0, 1, 0), h: .165, closed: true, sides: [1], cols: P0.vase.map(c => [c, 1]), lift: .02 }];
   S[0].face = null; const t = frame(P, 0, .5); if (t.n.z < 0) S[0].sides = [-1];
   const I = [new THREE.Matrix4()]; inst(bodyGeo(S, 60, 6), bodyMat(P0.vaseBody, P0.vase[1], .45), I); inst(wordGeo(S), wordMat, I).renderOrder = 2;
 }
@@ -313,7 +321,7 @@ function draw(now) {
   const dir = V(0, Math.sin(pitch), Math.cos(pitch)).lerp(n, w * w * mix * .75).normalize();
   cam.position.copy(T).addScaledVector(dir, D); cam.lookAt(T); cam.updateMatrixWorld();
   U.uTime.value = t; U.uGain.value = (1.45 + .9 * (1 - w)) * (bloom.enabled ? 1 : 1.5); U.uFront.value = shape.y0 + (shape.y1 + 3.4 - shape.y0) * Math.pow(clamp(age / 3), .9);
-  bg.material.uniforms.k.value = 1 - .7 * w * w; bloom.strength = .5 + .35 * (1 - clamp(age / 3.3)); comp.render();
+  bg.material.uniforms.k.value = 1 - .7 * w * w; bloom.strength = .5 - .34 * w + .35 * (1 - clamp(age / 3.3)); U.uDark.value = 1 - .5 * w; comp.render();
   if (dt > .034 && t > 3) slow++; else slow = Math.max(0, slow - .5);
   if (slow > 25) { slow = 0; if (ratio > .8) { ratio = Math.max(.8, ratio * .75); size(); } else bloom.enabled = false; }   // weak phone: draw fewer pixels
 }
